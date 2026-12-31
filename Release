@@ -2,15 +2,15 @@ Origin: memmon
 Label: memmon
 Suite: stable
 Codename: memmon
-Date: Tue, 22 Sep 2026 20:00:52 +0000
-Architectures: amd64
+Date: Thu, 31 Dec 2026 21:56:16 +0000
+Architectures: amd64 arm64
 Description: memmon flat apt repository
 MD5Sum:
- e51dc8a842d362b40d22443955c78e88 5424 Packages
- ae153f17eaec17ec5e737cc863fc8439 1480 Packages.gz
+ 459872bd575f16474a55787473eec49a 8712 Packages
+ d328e7db38a9a1144dfeee22e8ad1a07 1738 Packages.gz
 SHA1:
- aeeb6f81d61b5d40d3d5cd2f72dae68942b86321 5424 Packages
- 1b025dce990b5dd2773c634d81a5716dbebacffc 1480 Packages.gz
+ a48bdb0f71a2b915eba0e2f6dd1e7cfc36d9ff0e 8712 Packages
+ aedd65865176bf760484ebd65e29b5bbd95f5085 1738 Packages.gz
 SHA256:
- bbcd12bf9515eddfc19366375bf4e6f2ddb609c327981c71b1caeb93c62a2009 5424 Packages
- 2b99d61bf8dfb7ac2ec044979a571b19bf31fe29d0de2354954d3b975c5659f0 1480 Packages.gz
+ 065df8877237ac8ad0d49dc00cbd1b88c07589d75475381eaebc2ed0f47246f7 8712 Packages
+ 7be3d93468393d647a5ee55adeb26622389eb6bef58a2065c0368c27fe979af0 1738 Packages.gz

@@ -1,3 +1,18 @@
+memmon (2.1-1) unstable; urgency=medium
+
+  * The interactive display no longer takes its refresh interval from
+    /etc/memmon/memmon.conf. With the package installed that file says 5m
+    (for the service), so plain "memmon" refreshed every 5 minutes.
+  * Fix broken JSON and CSV (and unreadable /proc numbers) in locales that
+    write decimals with a comma, such as de_DE.
+  * Process names are cleaned before they are shown or logged: a program
+    could put terminal escape codes or fake log lines in its name.
+  * "nan" and "inf" are no longer accepted as intervals.
+  * Packages now also install on Ubuntu 22.04 and Debian 12 (they needed
+    glibc 2.38), and are built for arm64 too.
+
+ -- Shabbir Yusufali <shabyusufali@gmail.com>  Thu, 31 Dec 2026 21:55:41 +0000
+
 memmon (2.0-1) unstable; urgency=medium
 
   * New data sources, shown in every output mode: memory pressure (PSI),
