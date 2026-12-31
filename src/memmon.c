@@ -26,6 +26,14 @@
  */
 
 #define _GNU_SOURCE
+/* Compiled on a recent glibc, strtol() and friends turn into __isoc23_*
+ * calls that glibc before 2.38 (Ubuntu 22.04, Debian 12) doesn't have.
+ * Ask for the classic ones, so one package runs on all of them. */
+#include <features.h>
+#undef __GLIBC_USE_C2X_STRTOL
+#define __GLIBC_USE_C2X_STRTOL 0
+#undef __GLIBC_USE_C23_STRTOL
+#define __GLIBC_USE_C23_STRTOL 0
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,6 +98,24 @@ static char *trim(char *s)
     char *e = s + strlen(s);
     while (e > s && isspace((unsigned char)e[-1])) *--e = '\0';
     return s;
+}
+
+/* Any program can set its process name to anything, including terminal
+ * escape sequences and fake log lines. Replaces control characters and
+ * bytes that aren't valid UTF-8 with '?'. */
+static char *sanitize_name(char *str)
+{
+    unsigned char *s = (unsigned char *)str;
+    while (*s) {
+        int n = *s < 0x80 ? 1 : *s >= 0xC2 && *s <= 0xDF ? 2 : (*s & 0xF0) == 0xE0 ? 3 : *s >= 0xF0 && *s <= 0xF4 ? 4 : 0;
+        for (int i = 1; i < n; i++) if ((s[i] & 0xC0) != 0x80) n = 0;
+        if (n == 3 && ((s[0] == 0xE0 && s[1] < 0xA0) || (s[0] == 0xED && s[1] >= 0xA0))) n = 0;
+        if (n == 4 && ((s[0] == 0xF0 && s[1] < 0x90) || (s[0] == 0xF4 && s[1] >= 0x90))) n = 0;
+        if (n == 2 && s[0] == 0xC2 && s[1] < 0xA0) n = 0;      /* C1 controls */
+        if (n == 0 || *s < 0x20 || *s == 0x7F) { *s++ = '?'; continue; }
+        s += n;
+    }
+    return str;
 }
 
 static void copy_str(char *dst, size_t len, const char *src)
@@ -377,6 +403,7 @@ static int top_read(Proc *out, int n)
             if (strncmp(line, "Name:", 5) == 0) {
                 char *v = trim(line + 5);
                 copy_str(p.name, sizeof(p.name), v);
+                sanitize_name(p.name);
             } else if (sscanf(line, "VmRSS: %llu", &p.rss_kb) == 1) {
                 has_rss = 1;
             } else {
@@ -501,7 +528,7 @@ static long parse_interval(const char *s, char *errbuf, size_t errbuf_len)
     }
     char *end;
     double val = strtod(s, &end);
-    if (end == s || val < 0) {
+    if (end == s || !(val >= 0)) {           /* !(>=) also catches nan */
         snprintf(errbuf, errbuf_len, "invalid interval '%s'", s);
         return -1;
     }
@@ -3015,6 +3042,7 @@ static int parse_args(int argc, char **argv, ParsedOpt *out)
 int main(int argc, char **argv)
 {
     setlocale(LC_ALL, "");
+    setlocale(LC_NUMERIC, "C");             /* "12,5" would break JSON, CSV and /proc parsing */
     g_utf8 = strcmp(nl_langinfo(CODESET), "UTF-8") == 0;
     const char *sysroot = getenv("MEMMON_SYSROOT");
     if (sysroot) copy_str(g_sysroot, sizeof(g_sysroot), sysroot);
@@ -3025,10 +3053,12 @@ int main(int argc, char **argv)
     if (nargs < 0) return 2;
 
     const char *config_path = NULL;
+    int wants_daemon = 0;
     for (int i = 0; i < nargs; i++) {
         if (args[i].def->id == OPT_HELP) { usage(); return 0; }
         if (args[i].def->id == OPT_VERSION) { printf("%s %s\n", PROGNAME, VERSION); return 0; }
         if (args[i].def->id == OPT_CONFIG) config_path = args[i].val;
+        if (args[i].def->id == OPT_DAEMON) wants_daemon = 1;
     }
 
     Options o;
@@ -3038,6 +3068,9 @@ int main(int argc, char **argv)
     } else {
         char user_path[PATH_MAX];
         if (config_load(&o, SYSTEM_CONFIG, 0) != 0) return 2;
+        /* The packaged file sets the service's 5m logging interval, which
+         * would leave the interactive display refreshing every 5 minutes. */
+        if (!wants_daemon) o.interval_secs = DEFAULT_INTERVAL;
         user_config_path(user_path, sizeof(user_path));
         if (user_path[0] && config_load(&o, user_path, 0) != 0) return 2;
     }

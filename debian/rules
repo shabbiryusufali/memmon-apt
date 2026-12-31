@@ -27,3 +27,7 @@ override_dh_auto_clean:
 	dh_auto_clean
 	$(RM) memmon tests/test_memmon
 	$(RM) -r tests/tmp
+
+# xz, because older dpkg versions can't unpack Ubuntu's default (zstd).
+override_dh_builddeb:
+	dh_builddeb -- -Zxz
