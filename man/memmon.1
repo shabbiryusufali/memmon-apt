@@ -1,4 +1,4 @@
-.TH MEMMON 1 "2026-09-22" "memmon 2.0" "User Commands"
+.TH MEMMON 1 "2026-12-31" "memmon 2.1" "User Commands"
 .SH NAME
 memmon \- scrollable, man-page-styled Linux memory usage monitor
 .SH SYNOPSIS
@@ -180,7 +180,9 @@ Show the key help.
 Settings are taken from, in increasing order of precedence: built-in
 defaults, \fI/etc/memmon/memmon.conf\fR, \fI~/.config/memmon/memmon.conf\fR
 (or \fI$XDG_CONFIG_HOME/memmon/memmon.conf\fR), \fBMEMMON_*\fR environment
-variables, and command-line options. \fB\-c\fR replaces both files.
+variables, and command-line options. \fB\-c\fR replaces both files. The
+interval in \fI/etc/memmon/memmon.conf\fR is the service's and only applies
+to \fB\-\-daemon\fR.
 .PP
 The files contain \fBKEY=VALUE\fR lines using the variable names shown
 with each option above; blank lines and lines starting with \fB#\fR are

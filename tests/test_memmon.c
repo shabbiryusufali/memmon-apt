@@ -53,6 +53,16 @@ static void test_parse_interval(void)
     CHECK(parse_interval("5mm", err, sizeof(err)) == -1);
     CHECK(parse_interval("-5", err, sizeof(err)) == -1);
     CHECK(parse_interval("400d", err, sizeof(err)) == -1);
+    CHECK(parse_interval("nan", err, sizeof(err)) == -1);
+    CHECK(parse_interval("inf", err, sizeof(err)) == -1);
+}
+
+static void test_sanitize_name(void)
+{
+    char a[] = "a\033[2J\n!!! ALERT\xff", b[] = "caf\xc3\xa9 \xe2\x82\xac", c[] = "\xc2\x9b" "31m";
+    CHECK_STR(sanitize_name(a), "a?[2J?!!! ALERT?");
+    CHECK_STR(sanitize_name(b), "caf\xc3\xa9 \xe2\x82\xac");
+    CHECK_STR(sanitize_name(c), "??31m");
 }
 
 static void test_format_interval(void)
@@ -373,6 +383,7 @@ int main(void)
     use_fixture_root();
 
     test_parse_interval();
+    test_sanitize_name();
     test_format_interval();
     test_human_kb();
     test_log_filenames();

@@ -30,6 +30,12 @@ Previous days' logs are gzip-compressed and logs older than a configurable
 retention window (30 days by default) are deleted automatically — see
 [Log retention](#log-retention).
 
+Part of [general-monitors](https://github.com/shabbiryusufali/general-monitors):
+one apt source and one package for memmon and its siblings [cpumon](https://github.com/shabbiryusufali/cpumon),
+[netmon](https://github.com/shabbiryusufali/netmon), [gpumon](https://github.com/shabbiryusufali/gpumon),
+[diskmon](https://github.com/shabbiryusufali/diskmon), [usbmon](https://github.com/shabbiryusufali/usbmon) and
+[sensormon](https://github.com/shabbiryusufali/sensormon).
+
 ## Project layout
 
 ```
@@ -52,29 +58,19 @@ pool/, Packages, Packages.gz, Release   The flat apt repository served from this
 ## Install via apt (recommended)
 
 This repo doubles as a flat apt repository (`pool/`, `Packages`,
-`Packages.gz`, `Release` at the root). Once it's hosted somewhere apt can
-reach over HTTP(S) — the included GitHub Pages workflow does this, see
-[PACKAGING.md](PACKAGING.md) — point apt at it and install/upgrade normally.
-
-If the repository is signed (recommended, see PACKAGING.md):
+`Packages.gz`, `Release` at the root). Packages are for amd64 and arm64,
+Ubuntu 22.04 / Debian 12 or later:
 
 ```bash
-curl -fsSL https://<wherever-you-host-this-repo>/memmon-archive-keyring.gpg | \
-    sudo tee /usr/share/keyrings/memmon-archive-keyring.gpg > /dev/null
-echo "deb [signed-by=/usr/share/keyrings/memmon-archive-keyring.gpg] https://<wherever-you-host-this-repo>/ ./" | \
+echo "deb [trusted=yes] https://raw.githubusercontent.com/shabbiryusufali/memmon-apt/main/ ./" | \
     sudo tee /etc/apt/sources.list.d/memmon.list
 sudo apt update
 sudo apt install memmon
 ```
 
-Unsigned (personal use only):
-
-```bash
-echo "deb [trusted=yes] https://<wherever-you-host-this-repo>/ ./" | \
-    sudo tee /etc/apt/sources.list.d/memmon.list
-sudo apt update
-sudo apt install memmon
-```
+Or use [general-monitors](https://github.com/shabbiryusufali/general-monitors)
+to get all the monitors from one source. To sign the repository instead of
+using `trusted=yes`, see [PACKAGING.md](PACKAGING.md).
 
 Later releases just need `sudo apt update && sudo apt upgrade memmon`.
 
@@ -184,7 +180,8 @@ header shows **WARNING**/**CRITICAL** when memory use crosses a threshold.
 memmon reads its settings from, in increasing order of precedence:
 
 1. built-in defaults
-2. `/etc/memmon/memmon.conf` (installed by the package and `make install`)
+2. `/etc/memmon/memmon.conf` (installed by the package and `make install`;
+   its interval is the service's and applies to `--daemon` only)
 3. `~/.config/memmon/memmon.conf` (per user)
 4. `MEMMON_*` environment variables
 5. command-line options

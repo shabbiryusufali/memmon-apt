@@ -268,6 +268,25 @@ then ok; else
     if command -v python3 >/dev/null 2>&1; then fail "interactive TUI smoke test"; fi
 fi
 
+# --- decimal comma locales must not leak into JSON/CSV -----------------------
+mkdir -p "$TMP/locale"
+if localedef -i de_DE -f UTF-8 "$TMP/locale/de_DE.UTF-8" 2>/dev/null; then
+    LOCPATH="$TMP/locale" LC_ALL=de_DE.UTF-8 expect_rc "json, decimal comma locale" 0 "$MEMMON" -c "$CONF" --once -f json
+    if command -v python3 >/dev/null 2>&1; then
+        if python3 -m json.tool < "$TMP/out" > /dev/null 2>&1; then ok; else fail "json parses in a decimal comma locale"; fi
+    fi
+fi
+
+# --- the service's interval doesn't slow down the other modes ----------------
+if ${CC:-cc} -std=gnu11 -DSYSCONFDIR="\"$TMP/etc\"" -o "$TMP/memmon-etc" "$HERE/../src/memmon.c" -lz 2>/dev/null; then
+    mkdir -p "$TMP/etc/memmon"
+    printf 'MEMMON_INTERVAL=5m\nMEMMON_LOG_DIR=%s\n' "$TMP/etc-logs" > "$TMP/etc/memmon/memmon.conf"
+    timeout -s INT 1 "$TMP/memmon-etc" --plain --no-log > "$TMP/out" 2>&1
+    expect_out "interactive keeps its own interval" "refresh: 5s"
+    timeout 1 "$TMP/memmon-etc" --daemon > "$TMP/out" 2>&1
+    expect_out "daemon uses the configured interval" "interval=5m|every 5m"
+fi
+
 rm -rf "$TMP"
 echo "cli tests: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

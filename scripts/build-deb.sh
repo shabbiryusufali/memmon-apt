@@ -9,7 +9,7 @@
 # Requires: dpkg-dev, debhelper, libncurses-dev, zlib1g-dev, pkg-config.
 #   sudo apt-get install build-essential debhelper libncurses-dev zlib1g-dev pkg-config dpkg-dev
 #
-# Usage: ./scripts/build-deb.sh
+# Usage: ./scripts/build-deb.sh [arm64]      (default: this machine\'s architecture)
 #        MEMMON_GPG_KEY=<key-id> ./scripts/build-deb.sh     (also sign the repo)
 set -e
 
@@ -17,10 +17,18 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$HERE"
 
 echo "==> Building package with dpkg-buildpackage"
-dpkg-buildpackage -us -uc -b
+ARCH="${1:-$(dpkg --print-architecture)}"
+if [ "$ARCH" = "$(dpkg --print-architecture)" ]; then
+    dpkg-buildpackage -us -uc -b
+else
+    # Cross-build: needs crossbuild-essential-$ARCH and the :$ARCH -dev
+    # packages. The tests can't run, so build natively first.
+    make clean
+    DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d -a"$ARCH"
+    make clean
+fi
 
 VERSION="$(dpkg-parsechangelog -SVersion)"
-ARCH="$(dpkg --print-architecture)"
 DEB="../memmon_${VERSION}_${ARCH}.deb"
 
 if [ ! -f "$DEB" ]; then
